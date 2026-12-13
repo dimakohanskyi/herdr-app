@@ -101,8 +101,12 @@ const THEMES: &[(&str, &str)] = &[
     ("dwizard-light", include_str!("../defaults/themes/dwizard-light.json")),
     ("datasheet-dark", include_str!("../defaults/themes/datasheet-dark.json")),
     ("datasheet-light", include_str!("../defaults/themes/datasheet-light.json")),
+    ("e-ink", include_str!("../defaults/themes/e-ink.json")),
+    ("e-ink-paper", include_str!("../defaults/themes/e-ink-paper.json")),
+    ("e-ink-kaleido", include_str!("../defaults/themes/e-ink-kaleido.json")),
+    ("e-ink-spot", include_str!("../defaults/themes/e-ink-spot.json")),
 ];
-pub const SHIPPED_THEMES: &[&str] = &["atom-one-dark", "win98", "dwizard-dark", "dwizard-light", "datasheet-dark", "datasheet-light"];
+pub const SHIPPED_THEMES: &[&str] = &["atom-one-dark", "win98", "dwizard-dark", "dwizard-light", "datasheet-dark", "datasheet-light", "e-ink", "e-ink-paper", "e-ink-kaleido", "e-ink-spot"];
 
 /// `themes/<name>.json`: a palette, plus `colors` overrides like settings.json's.
 #[derive(Deserialize)]

@@ -584,7 +584,8 @@ layout's look and a block can differ:
   "cursor"?, "ansi": [16 colors], "colors"?: {...} }`, all `#rrggbb`; panel
   colors are derived from these, `colors` overrides them. Herdr ships
   `atom-one-dark`, and `dwizard` and `datasheet` as light/dark pairs
-  (`{"light": "datasheet-light", "dark": "datasheet-dark"}`). The original
+  (`{"light": "datasheet-light", "dark": "datasheet-dark"}`), and the
+  light-only `e-ink`, `e-ink-paper`, `e-ink-kaleido` and `e-ink-spot`. The original
   unedited Atom One Dark and Win98 theme files are upgraded to readable
   terminal colors; edited theme files are kept.
   A theme named like a layout (`themes/win98.json`) is
