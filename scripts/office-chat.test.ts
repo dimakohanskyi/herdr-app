@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 
 // The Office page's chat logic (parsing, open escalations, appends with retry, config), without a window.
 const source = await readFile(new URL("../defaults/mods/office/chat.js", import.meta.url), "utf8");
-const chat = new Function(source.replace(/^export /gm, "") + "\nreturn { parseChat, openEscalations, humanLine, appendLine, parseConfig, selectOffice, officeDir, clock };")();
+const chat = new Function(source.replace(/^export /gm, "") + "\nreturn { parseChat, openEscalations, humanLine, appendLine, parseConfig, selectOffice, officeDir, clock, chatRows, dayLabel, escalationState, openEscalationIndex, leadingFeature };")();
 
 test("parseChat keeps objects and counts bad lines", () => {
   const text = [
@@ -85,4 +85,63 @@ test("config: offices need all four fields; the page matches by space, or by a p
 test("clock: HH:MM, empty when unknown", () => {
   expect(chat.clock("nope")).toBe("");
   expect(chat.clock(new Date(2026, 11, 14, 9, 5).toISOString())).toBe("09:05");
+});
+
+const at = (iso: string) => ({ at: iso, from: "lead", kind: "msg", text: "x" });
+const esc = (feature: string, at = "2026-12-14T10:00:00.000Z") => ({ at, from: "runner", kind: "escalation", feature, repo: "api", text: "need a decision" });
+const ready = (feature: string, at = "2026-12-14T11:00:00.000Z") => ({ at, from: "runner", kind: "ready", feature, text: "PR ready" });
+const human = (feature: string | undefined, at = "2026-12-14T10:30:00.000Z") => ({ at, from: "human", kind: "msg", feature, text: "ok" });
+const NOW = new Date("2026-12-14T12:00:00");
+
+test("chatRows groups consecutive lines from one sender within 5 minutes", () => {
+  const lines = [
+    at("2026-12-14T10:00:00"),
+    at("2026-12-14T10:02:00"),
+    at("2026-12-14T10:06:30"), // 4 min 30 after the previous line: same group
+    at("2026-12-14T10:12:00"), // 5 min 30 after: a new group
+    { at: "2026-12-14T10:12:10", from: "human", kind: "msg", text: "hi" }, // another sender
+    at("2026-12-14T10:12:20"), // lead again: a new group
+  ];
+  const firsts = chat.chatRows(lines, NOW).filter((r: { kind: string }) => r.kind === "line").map((r: { first: boolean }) => r.first);
+  expect(firsts).toEqual([true, false, false, true, true, true]);
+});
+
+test("chatRows breaks groups at cards and puts a day row where the day changes", () => {
+  const lines = [at("2026-12-13T23:59:00"), at("2026-12-14T00:01:00"), esc("a", "2026-12-14T00:02:00"), esc("b", "2026-12-14T00:02:30")];
+  const rows = chat.chatRows(lines, NOW);
+  expect(rows.map((r: { kind: string; label?: string; first?: boolean }) => r.kind === "day" ? `day:${r.label}` : `line:${r.first}`))
+    .toEqual(["day:Yesterday", "line:true", "day:Today", "line:true", "line:true", "line:true"]);
+});
+
+test("dayLabel says Today, Yesterday, else the weekday and date", () => {
+  expect(chat.dayLabel("2026-12-14T08:00:00", NOW)).toBe("Today");
+  expect(chat.dayLabel("2026-12-13T23:00:00", NOW)).toBe("Yesterday");
+  expect(chat.dayLabel("2026-12-10T09:00:00", NOW)).toBe("Thu 10 Dec");
+  expect(chat.dayLabel("not a time", NOW)).toBe("");
+});
+
+test("escalation states: open, answered by a human reply, resolved by a ready line", () => {
+  expect(chat.escalationState([esc("a")], 0)).toBe("open");
+  expect(chat.escalationState([esc("a"), human("a")], 0)).toBe("answered");
+  expect(chat.escalationState([esc("a"), human(undefined)], 0)).toBe("open");
+  expect(chat.escalationState([esc("a"), human("b")], 0)).toBe("open");
+  expect(chat.escalationState([esc("a"), human("a"), ready("a")], 0)).toBe("resolved");
+  expect(chat.escalationState([human("a"), esc("a")], 1)).toBe("open"); // only later lines count
+  expect(chat.escalationState([at("2026-12-14T10:00:00")], 0)).toBeNull();
+});
+
+test("openEscalations agrees with the escalation states and the first open index", () => {
+  const lines = [esc("a"), esc("b"), human("a"), esc("c"), ready("c"), esc("d")];
+  const states = lines.map((_: unknown, i: number) => chat.escalationState(lines, i)).filter((s: string | null) => s !== null);
+  expect(states).toEqual(["answered", "open", "resolved", "open"]);
+  expect(chat.openEscalations(lines)).toBe(states.filter((s: string) => s === "open").length);
+  expect(chat.openEscalationIndex(lines)).toBe(1);
+  expect(chat.openEscalationIndex([esc("a"), human("a")])).toBe(-1);
+});
+
+test("leadingFeature needs the trailing space that sends a line to a feature", () => {
+  expect(chat.leadingFeature("@add-x go")).toBe("add-x");
+  expect(chat.leadingFeature("@add-x ")).toBe("add-x");
+  expect(chat.leadingFeature("@add-x")).toBeNull();
+  expect(chat.leadingFeature("go @add-x ")).toBeNull();
 });
