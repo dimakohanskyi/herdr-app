@@ -222,6 +222,13 @@
           }
         },
         {
+          "id": "office",
+          "type": "block",
+          "content": {
+            "mod": "office"
+          }
+        },
+        {
           "id": "slack",
           "type": "block",
           "content": {

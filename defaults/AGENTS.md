@@ -252,7 +252,7 @@ donePts, done, unfinished, carry: next|backlog}, retro: {well: [text], bad:
 `tickets/<prefix>-<nextId>.json` and bump `config.nextId`; append a `by:
 "agent"` entry to `activity` for each change; never make a second `active`
 sprint (at most one `active` and one `planning`). A file with bad JSON is
-skipped and named on the page; and `slack` (macOS):
+skipped and named on the page; `office`: the chat with an office's lead, a flat page (no 3D). It shows the office of the current space: `<store>/office/<office>/chat.jsonl`, re-read on change and every 5 s. `<appHome>/office/config.json` is written by hand (Herdr never writes it): `{"offices": [{"space": "<herdr space name>", "office": "hyperflow", "root": "<dir with sandbox/lead.sh>", "store": "<store dir>"}]}`, and a picker in the header when there are several. Each line of `chat.jsonl` is one JSON object, appended only: `{"id", "at", "from": human|lead|runner|host, "kind": msg|escalation|ready|error, "feature"?, "repo"?, "text"}`. Enter sends a `from: "human"` line, then runs `<root>/sandbox/lead.sh <office> --turn` in the background (it prints `busy` if a turn is running). A `.turn.lock/` folder means the lead is thinking. The page itself runs no model: it only appends and starts `lead.sh`. Shift-Enter adds a newline. Lead bubbles render Markdown; `Reply` on an escalation puts `@<feature> ` in the input. `replies/`, `requests/` and `turns.log` in the office folder are the lead's own files, not shown here; and `slack` (macOS):
 channels, DMs and threads read live through Slack's official MCP server
 (`https://mcp.slack.com/mcp`), picked from the person's channel and DM list
 (with a filter) or opened by a pasted Slack link and kept in a recent list,
